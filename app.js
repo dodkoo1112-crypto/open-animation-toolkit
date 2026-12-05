@@ -1,0 +1,13 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('scene'),ctx=canvas.getContext('2d');
+let animation=0;
+function settings(){return {width:540,height:960,duration:Math.min(60,Math.max(1,Number($('duration').value)||5)),fps:Number($('fps').value),title:$('caption').value};}
+function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
+function draw(p){const s=settings();p=Math.max(0,Math.min(1,p)); const sky=ctx.createLinearGradient(0,0,0,700);sky.addColorStop(0,'#83c8ed');sky.addColorStop(1,'#ffecb3');ctx.fillStyle=sky;ctx.fillRect(0,0,540,960);ctx.fillStyle='#ffe083';ctx.beginPath();ctx.arc(420,180,60,0,Math.PI*2);ctx.fill();polygon([[0,560],[120,300],[310,560]],'#6b8d82');polygon([[180,590],[410,330],[540,550],[540,730]],'#527d72');ctx.fillStyle='#94b86b';ctx.fillRect(0,550,540,410);polygon([[0,960],[160,650],[340,650],[540,960]],'#d5bd8c');const x=90+360*p,y=720-Math.sin(p*Math.PI)*90;ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(x,y+55,52,16,0,0,Math.PI*2);ctx.fill();polygon([[x-40,y-55],[x,y-78],[x+40,y-55],[x,y-32]],'#ffd4a0');polygon([[x-40,y-55],[x,y-32],[x,y+40],[x-40,y+17]],'#d77d52');polygon([[x,y-32],[x+40,y-55],[x+40,y+17],[x,y+40]],'#a95638');ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillStyle='#182a32';ctx.fillText(s.title,270,90,500);$('status').textContent=`Frame ${Math.min(Math.floor(p*s.duration*s.fps),Math.ceil(s.duration*s.fps)-1)+1} / ${Math.ceil(s.duration*s.fps)}`;}
+function current(){return Number($('timeline').value)/1000;}
+for(const id of ['duration','fps','caption','timeline'])$(id).addEventListener('input',()=>{cancelAnimationFrame(animation);draw(current());});
+$('play').onclick=()=>{cancelAnimationFrame(animation);const start=performance.now(),duration=settings().duration*1000;function tick(now){const p=Math.min(1,(now-start)/duration);$('timeline').value=Math.round(p*1000);draw(p);if(p<1)animation=requestAnimationFrame(tick);}animation=requestAnimationFrame(tick);};
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+$('export').onclick=()=>{const s=settings(),count=Math.ceil(s.duration*s.fps);const frames=Array.from({length:count},(_,i)=>({frame:i,timeSeconds:i/s.fps,progress:i/count}));download(new Blob([JSON.stringify({...s,frames},null,2)],{type:'application/json'}),'scene-plan.json');};
+$('png').onclick=()=>canvas.toBlob(blob=>{if(blob)download(blob,'scene.png');},'image/png');draw(0);
